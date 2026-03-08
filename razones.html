@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>9 Razones · Evelyn 🌸</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Montserrat:wght@200;300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --rose:#e8a0b0; --rose-light:#f5c6d3;
+      --gold:#c9a84c; --gold-light:#e8d5a3;
+      --dark:#08060f; --white:#fdf8f5;
+    }
+    html, body { width:100%; height:100%; background:var(--dark); font-family:'Montserrat',sans-serif; color:var(--white); overflow:hidden; user-select:none; }
+    #bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+    #particles  { position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+    .prog-wrap { position:fixed; top:0; left:0; right:0; height:2px; background:rgba(255,255,255,.05); z-index:100; }
+    .prog-fill  { height:100%; background:linear-gradient(90deg,var(--rose),var(--gold)); transition:width .5s ease; }
+    .back-btn { position:fixed; top:18px; left:20px; z-index:100; font-size:.6rem; font-weight:300; letter-spacing:.2em; text-transform:uppercase; text-decoration:none; color:rgba(253,248,245,.35); transition:color .3s; cursor:pointer; background:none; border:none; }
+    .back-btn:hover { color:var(--rose-light); }
+    .counter { position:fixed; top:18px; right:20px; z-index:100; font-size:.6rem; font-weight:200; letter-spacing:.2em; color:rgba(253,248,245,.3); display:none; }
+    .counter b { color:var(--gold); font-weight:400; }
+
+    /* ══ VIEWS ══ */
+    #view-grid, #view-card { position:fixed; inset:0; z-index:2; transition:opacity .45s, transform .45s; }
+    #view-grid { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px 20px; }
+    #view-grid.hide { opacity:0; transform:scale(.96); pointer-events:none; }
+    #view-card { opacity:0; pointer-events:none; transform:scale(1.03); display:flex; align-items:center; justify-content:center; }
+    #view-card.show { opacity:1; pointer-events:all; transform:scale(1); }
+
+    /* ══ GRID ══ */
+    .grid-title { font-family:'Cormorant Garamond',serif; font-size:clamp(1rem,3vw,1.5rem); font-weight:300; font-style:italic; color:rgba(253,248,245,.5); margin-bottom:20px; letter-spacing:.08em; text-align:center; }
+    .grid-title span { background:linear-gradient(135deg,var(--rose-light),var(--gold-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:400; }
+    #card-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; width:100%; max-width:560px; }
+
+    .grid-item { aspect-ratio:3/4; border-radius:14px; overflow:hidden; position:relative; cursor:pointer; border:1px solid rgba(255,255,255,.1); transition:transform .3s,box-shadow .3s,border-color .3s; animation:gridIn .5s cubic-bezier(.22,1,.36,1) both; }
+    .grid-item:hover { transform:translateY(-6px) scale(1.05); border-color:rgba(232,160,176,.55); box-shadow:0 14px 32px rgba(0,0,0,.65),0 0 22px rgba(232,160,176,.3); }
+    @keyframes gridIn { from{opacity:0;transform:translateY(20px) scale(.9)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .grid-item img { width:100%; height:100%; object-fit:cover; display:block; opacity:.85; transition:opacity .3s; }
+    .grid-item:hover img { opacity:1; }
+    .grid-overlay { position:absolute; inset:0; background:linear-gradient(to top,rgba(0,0,0,.70) 30%,transparent 65%); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:8px 7px 10px; }
+    .grid-num { font-family:'Cormorant Garamond',serif; font-size:1.1rem; font-style:italic; font-weight:400; color:rgba(255,255,255,.92); text-shadow:0 0 10px rgba(255,255,255,.4); }
+    .grid-icon { font-size:1.4rem; margin-bottom:4px; }
+    .grid-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:2.2rem; }
+
+    /* ══ STAGE ══ */
+    #stage { position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; perspective:1400px; }
+
+    /* ══ MAIN CARD ══ */
+    .main-card {
+      position:absolute;
+      width:min(500px, calc(96vw - 110px));
+      border-radius:26px;
+      border:1px solid transparent;
+      opacity:0;
+      transform:translateX(120%) rotateY(-18deg) scale(.92);
+      left:50%; translate:-55% 0;
+    }
+    .main-card.is-normal { padding:32px 38px 28px; text-align:center; overflow:hidden; }
+    .main-card.is-poem {
+      padding:0;
+      max-height:calc(100vh - 100px);
+      display:flex; flex-direction:column;
+      overflow:hidden;
+    }
+    .poem-scroll {
+      overflow-y:auto; padding:32px 36px 28px; text-align:center; flex:1;
+      scrollbar-width:thin; scrollbar-color:rgba(232,160,176,.3) transparent;
+    }
+    .poem-scroll::-webkit-scrollbar { width:3px; }
+    .poem-scroll::-webkit-scrollbar-thumb { background:rgba(232,160,176,.3); border-radius:2px; }
+
+    .main-card.enter      { animation:cardFlyIn  .65s cubic-bezier(.22,1,.36,1) forwards; }
+    .main-card.exit-left  { animation:cardFlyLeft  .45s cubic-bezier(.55,0,1,.45) forwards; }
+    .main-card.exit-right { animation:cardFlyRight .45s cubic-bezier(.55,0,1,.45) forwards; }
+    @keyframes cardFlyIn   { from{opacity:0;transform:translateX(110%) rotateY(-22deg) scale(.9)} to{opacity:1;transform:translateX(0) rotateY(0) scale(1)} }
+    @keyframes cardFlyLeft { to{opacity:0;transform:translateX(-110%) rotateY(20deg) scale(.85)} }
+    @keyframes cardFlyRight{ to{opacity:0;transform:translateX(110%) rotateY(-20deg) scale(.85)} }
+    .main-card.enter::before { content:''; position:absolute; inset:-1px; border-radius:27px; background:var(--card-glow); opacity:0; animation:glowPulse 1.8s ease .3s forwards; z-index:-1; }
+    @keyframes glowPulse { 0%{opacity:0} 30%{opacity:.7} 100%{opacity:0} }
+
+    /* ══ WATERMARK ══ */
+    .card-watermark {
+      position:absolute; font-family:'Cormorant Garamond',serif;
+      font-size:clamp(8rem,26vw,13rem); font-weight:300; font-style:italic;
+      color:var(--card-accent-color,var(--rose)); opacity:.09;
+      right:-8px; bottom:-24px; line-height:1; pointer-events:none;
+      animation:watermarkIn .8s ease .2s both;
+    }
+    @keyframes watermarkIn { from{opacity:0;transform:translateX(18px)} to{opacity:.09;transform:translateX(0)} }
+
+    /* ══ PHOTO / ICON ══ */
+    .card-photo-wrap { width:150px; height:150px; border-radius:50%; margin:0 auto 16px; overflow:hidden; border:3px solid var(--card-accent-color,var(--rose)); box-shadow:0 8px 32px rgba(0,0,0,.55),0 0 30px var(--card-accent-color,var(--rose)); animation:iconPop .55s cubic-bezier(.22,1,.36,1) .3s both; }
+    .card-photo-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+    .card-photo-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:3rem; background:rgba(255,255,255,.04); }
+    .card-icon { font-size:2.8rem; margin-bottom:14px; display:block; animation:iconPop .5s cubic-bezier(.22,1,.36,1) .4s both; }
+    @keyframes iconPop { from{transform:scale(0) rotate(-15deg);opacity:0} to{transform:scale(1) rotate(0);opacity:1} }
+
+    /* ══ CARD TEXT ══ */
+    .card-num-label { font-size:.65rem; font-weight:300; letter-spacing:.28em; text-transform:uppercase; color:var(--card-accent-color,var(--gold)); margin-bottom:10px; opacity:0; animation:fadeUp .5s ease .35s both; text-shadow:0 0 12px var(--card-accent-color,var(--gold)); }
+    .card-title { font-family:'Cormorant Garamond',serif; font-size:clamp(1.3rem,4.5vw,2rem); font-weight:400; line-height:1.2; background:linear-gradient(135deg,var(--white),var(--rose-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px; opacity:0; animation:fadeUp .5s ease .45s both; }
+    .card-divider { width:0; height:1px; background:linear-gradient(90deg,transparent,var(--card-accent-color,var(--gold)),transparent); margin:0 auto 14px; animation:expandDiv .6s ease .5s both; }
+    @keyframes expandDiv { from{width:0;opacity:0} to{width:60px;opacity:1} }
+    .card-body { font-size:.95rem; font-weight:300; line-height:1.85; color:rgba(253,248,245,.7); max-width:340px; margin:0 auto 22px; opacity:0; animation:fadeUp .5s ease .55s both; }
+
+    .card-nav { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; opacity:0; animation:fadeUp .5s ease .65s both; }
+    .nav-btn { font-family:'Montserrat',sans-serif; font-size:.65rem; font-weight:300; letter-spacing:.16em; text-transform:uppercase; border:none; cursor:pointer; padding:12px 24px; border-radius:30px; transition:transform .25s,box-shadow .25s; }
+    .nav-btn.next { background:linear-gradient(135deg,var(--rose-light),var(--gold-light)); color:var(--dark); box-shadow:0 6px 22px rgba(232,160,176,.3); }
+    .nav-btn.next:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(232,160,176,.5); }
+    .nav-btn.prev { background:transparent; color:rgba(253,248,245,.4); border:1px solid rgba(253,248,245,.12); }
+    .nav-btn.prev:hover { color:var(--white); border-color:rgba(253,248,245,.3); }
+
+    /* ══ POEM ══ */
+    .poem-text { font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:300; font-size:clamp(.9rem,2.2vw,1.05rem); line-height:2; color:rgba(253,248,245,.78); max-width:310px; margin:0 auto 20px; }
+    .poem-text .stanza { margin-bottom:1.4em; }
+    .poem-text .stanza:last-child { margin-bottom:0; }
+    .scroll-hint { text-align:center; font-size:.6rem; letter-spacing:.15em; color:rgba(253,248,245,.25); padding:6px 0 10px; animation:bounce 2s ease-in-out infinite; }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(4px)} }
+
+    /* ══ AUDIO PLAYER ══ */
+    .audio-wrap { margin:16px 0 6px; opacity:0; animation:fadeUp .5s ease .7s both; }
+    .audio-label { font-size:.58rem; font-weight:300; letter-spacing:.22em; text-transform:uppercase; color:rgba(253,248,245,.35); margin-bottom:10px; }
+    .audio-label em { color:var(--rose); font-style:normal; }
+    .player-row { display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.04); border:1px solid rgba(232,160,176,.1); border-radius:40px; padding:8px 16px 8px 8px; max-width:300px; margin:0 auto; }
+    .play-btn { width:40px; height:40px; border-radius:50%; border:none; background:linear-gradient(135deg,var(--rose),var(--gold)); color:var(--dark); font-size:.9rem; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:transform .25s,box-shadow .25s; box-shadow:0 4px 14px rgba(232,160,176,.35); }
+    .play-btn:hover { transform:scale(1.1); box-shadow:0 6px 20px rgba(232,160,176,.5); }
+    .prog-audio { flex:1; display:flex; flex-direction:column; gap:4px; }
+    .audio-track { width:100%; height:3px; border-radius:2px; background:rgba(255,255,255,.1); cursor:pointer; }
+    .audio-track-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,var(--rose),var(--gold)); width:0%; pointer-events:none; transition:width .1s linear; }
+    .audio-times { display:flex; justify-content:space-between; font-size:.55rem; color:rgba(253,248,245,.3); }
+    .audio-note { font-size:.58rem; color:rgba(253,248,245,.2); font-style:italic; margin-top:8px; }
+
+    .final-msg { margin-top:20px; padding-top:18px; border-top:1px solid rgba(232,160,176,.1); opacity:0; animation:fadeUp .5s ease .75s both; }
+    .final-msg p { font-family:'Cormorant Garamond',serif; font-size:clamp(.9rem,2.5vw,1.15rem); font-style:italic; font-weight:300; color:rgba(253,248,245,.65); line-height:1.7; }
+    .hl { background:linear-gradient(135deg,var(--rose-light),var(--gold-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:400; }
+
+    /* ══ THUMBNAIL STRIP — derecha vertical ══ */
+    #thumb-strip {
+      position:fixed; right:14px; top:50%; transform:translateY(-50%);
+      display:none; flex-direction:column; gap:8px; z-index:50;
+      align-items:center; padding:12px 10px;
+      background:rgba(8,6,15,.6); backdrop-filter:blur(14px);
+      border-radius:20px; border:1px solid rgba(255,255,255,.08);
+      max-height:90vh; overflow-y:auto; scrollbar-width:none;
+    }
+    #thumb-strip::-webkit-scrollbar { display:none; }
+    #thumb-strip.visible { display:flex; animation:slideInRight .4s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes slideInRight { from{opacity:0;transform:translateY(-50%) translateX(30px)} to{opacity:1;transform:translateY(-50%) translateX(0)} }
+    .thumb-item {
+      width:72px; height:96px; border-radius:13px; overflow:hidden;
+      cursor:pointer; position:relative; border:2px solid rgba(255,255,255,.1);
+      transition:transform .25s,border-color .25s,box-shadow .25s; flex-shrink:0;
+    }
+    .thumb-item:hover { transform:translateX(-5px) scale(1.07); border-color:rgba(232,160,176,.6); box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 14px rgba(232,160,176,.35); }
+    .thumb-item.active { border-color:var(--rose-light); box-shadow:0 0 20px rgba(232,160,176,.7); transform:translateX(-6px) scale(1.1); }
+    .thumb-item img { width:100%; height:100%; object-fit:cover; display:block; opacity:.75; transition:opacity .25s; }
+    .thumb-item:hover img,.thumb-item.active img { opacity:1; }
+    .thumb-bg { position:absolute; inset:0; }
+    .thumb-num { position:absolute; bottom:5px; left:0; right:0; text-align:center; font-family:'Cormorant Garamond',serif; font-size:.82rem; font-style:italic; font-weight:400; color:rgba(255,255,255,.95); text-shadow:0 1px 6px rgba(0,0,0,.95); pointer-events:none; }
+    .thumb-icon { position:absolute; top:50%; left:50%; transform:translate(-50%,-60%); font-size:1.6rem; }
+
+    /* ══ VIDEO en carta ══ */
+    .card-video-wrap {
+      width:100%; max-width:280px; height:168px;
+      border-radius:16px; overflow:hidden;
+      margin:0 auto 16px;
+      border:3px solid var(--card-accent-color,var(--rose));
+      box-shadow:0 8px 32px rgba(0,0,0,.6), 0 0 28px var(--card-accent-color,var(--rose));
+      animation:iconPop .6s cubic-bezier(.22,1,.36,1) .3s both;
+      position:relative; background:#000; cursor:pointer;
+    }
+    .card-video-wrap video { width:100%; height:100%; object-fit:cover; display:block; }
+    .video-play-hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.28); font-size:2.2rem; transition:opacity .3s; }
+    .card-video-wrap.playing .video-play-hint { opacity:0; }
+
+    /* misc */
+    .confetti-el { position:fixed; pointer-events:none; z-index:200; animation:confFall linear forwards; }
+    @keyframes confFall { 0%{opacity:1;transform:translateY(0) rotate(0)} 100%{opacity:0;transform:translateY(100vh) rotate(720deg)} }
+    .floater { position:fixed; pointer-events:none; z-index:1; animation:floatUp linear infinite; }
+    .petal-el { border-radius:50% 0 50% 0; }
+    @keyframes floatUp { 0%{transform:translateY(0) rotate(-10deg);opacity:0} 12%{opacity:.4} 88%{opacity:.18} 100%{transform:translateY(-96vh) rotate(28deg);opacity:0} }
+    @keyframes fadeUp  { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes twinkle { 0%,100%{opacity:0;transform:scale(0)} 50%{opacity:1;transform:scale(1)} }
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="particles"></div>
+<div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+<button class="back-btn" id="backBtn">← Volver</button>
+<div class="counter" id="counter"><b>1</b> / 10</div>
+
+<!-- GRID VIEW -->
+<div id="view-grid">
+  <p class="grid-title">Elige una razón, <span>Evelyn</span> 🌸</p>
+  <div id="card-grid"></div>
+</div>
+
+<!-- CARD VIEW -->
+<div id="view-card">
+  <div id="stage"></div>
+</div>
+
+<!-- THUMBNAIL STRIP -->
+<div id="thumb-strip"></div>
+
+<!-- 🎵 AUDIO POEMA: cambia "audio.mp3" por el nombre de tu archivo de audio -->
+<audio id="audioEl" src="audio.mp3" preload="auto"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ╔══════════════════════════════════════════════════════╗
+   ║  🖼️  ARCHIVOS — pon aquí el nombre de cada archivo   ║
+   ║  Todos deben estar en la MISMA carpeta que este HTML ║
+   ╚══════════════════════════════════════════════════════╝ */
+const FOTOS = {
+  carta1:  'evelyn-1.jpeg',      // 📸 Foto carta #1  — Tu sonrisa
+  carta2:  'evelyn-2.jpeg',      // 📸 Foto carta #2  — Dejas huella
+  carta3:  'evelyn-4.jpeg',      // 📸 Foto carta #3  — Haces sentir especial
+  carta4:  'evelyn-3.jpeg',      // 📸 Foto carta #4  — Auténtica
+  carta5:  'evelyn-1.jpeg',      // 📸 Foto carta #5  — Tu voz tiene magia
+  carta6:  'evelyn-6.jpeg',      // 📸 Foto carta #6  — Corazón grande
+  carta7:  'evelyn-7.jpeg',      // 📸 Foto carta #7  — Contigo todo es divertido
+  carta8:  'WhatsApp Image 2026-03-08 at 12.14.57 AM.jpeg',      // 📸 Foto carta #8  — El mundo es mejor contigo
+  video9:  'videomp4.mp4',   // 🎬 Video carta #9 — Un momento para recordar
+  // 🎵 Audio poema #10 → cambia "audio.mp3" en el tag <audio> arriba en el HTML
+};
+
+/* ══ CARDS ══ */
+const CARDS = [
+  { num:1,  photo:'carta1', icon:'🌸', title:'Tu sonrisa lo cambia todo',                  body:'Hay sonrisas que iluminan un cuarto, y la tuya ilumina días enteros. Cuando sonríes, el mundo simplemente se ve mejor.',                                       grad:'linear-gradient(145deg,#1a0d22,#2a1530)', glow:'linear-gradient(135deg,rgba(232,160,176,.6),rgba(201,168,76,.3))', accent:'#e8a0b0' },
+  { num:2,  photo:'carta2', icon:'✨', title:'Eres de las que dejan huella',                body:'Por donde pasas, dejas algo — una sonrisa, un recuerdo, una sensación. Las personas que te conocen no te olvidan fácil.',                                     grad:'linear-gradient(145deg,#0e1020,#1a2038)', glow:'linear-gradient(135deg,rgba(160,180,232,.6),rgba(201,168,76,.3))', accent:'#a0b4e8' },
+  { num:3,  photo:'carta3', icon:'💫', title:'Haces sentir especial a quien tienes cerca', body:'Tienes ese don raro de hacer que las personas se sientan vistas y valoradas. Eso no lo tiene cualquiera.',                                             grad:'linear-gradient(145deg,#1a1408,#2e2410)', glow:'linear-gradient(135deg,rgba(232,210,120,.6),rgba(232,160,176,.3))', accent:'#e8d278' },
+  { num:4,  photo:'carta4', icon:'🌟', title:'Eres auténtica sin pedir permiso',           body:'No finges, no aparentas. Eres tú, sin filtros — y eso es lo más bonito que puedes ser. En un mundo de copias, tú eres original.',                             grad:'linear-gradient(145deg,#0d1a10,#162814)', glow:'linear-gradient(135deg,rgba(130,210,160,.6),rgba(201,168,76,.3))', accent:'#82d2a0' },
+  { num:5,  photo:'carta5', icon:'🎙️', title:'Tu voz tiene magia',                         body:'Cuando hablas, cuando ríes, cuando recitas... tu voz tiene algo que se queda guardado en la memoria. No cualquiera tiene eso.',                                 grad:'linear-gradient(145deg,#1a0d1a,#2a1430)', glow:'linear-gradient(135deg,rgba(210,130,232,.6),rgba(232,160,176,.3))', accent:'#d282e8' },
+  { num:6,  photo:'carta6', icon:'💖', title:'Tienes corazón de los grandes',              body:'La forma en que te preocupas por los demás dice más de ti que cualquier palabra. Ese corazón tuyo es una de tus mejores partes.',                               grad:'linear-gradient(145deg,#200d14,#301520)', glow:'linear-gradient(135deg,rgba(232,100,140,.6),rgba(232,160,176,.3))', accent:'#e8648c' },
+  { num:7,  photo:'carta7', icon:'🎉', title:'Contigo todo es más divertido',              body:'Tienes ese don de convertir un momento normal en un recuerdo. Con tu energía, hasta lo simple se vuelve especial. Siempre.',                                     grad:'linear-gradient(145deg,#141020,#201830)', glow:'linear-gradient(135deg,rgba(180,160,232,.6),rgba(232,210,120,.3))', accent:'#b4a0e8' },
+  { num:8,  photo:'carta8', icon:'🌍', title:'El mundo es mejor contigo en él',           body:'Simple y literal. Este 8 de marzo el mundo celebra a mujeres como tú. Gracias por existir, Evelyn Nicol — la Number One. 🌸',                                   grad:'linear-gradient(145deg,#0d1520,#101e30)', glow:'linear-gradient(135deg,rgba(120,180,232,.6),rgba(201,168,76,.3))', accent:'#78b4e8' },
+  { num:9,  photo:null, icon:'🎬', title:'Un momento para recordar', video:true,           body:'Porque hay momentos que merecen quedarse para siempre. Este es uno de ellos, Evelyn. 🌸',                                                                        grad:'linear-gradient(145deg,#1a0820,#2a1035)', glow:'linear-gradient(135deg,rgba(232,160,176,.8),rgba(210,130,232,.4))', accent:'#f5c6d3' },
+];
+
+const TOTAL = CARDS.length;
+let current = 0, animating = false, inCardView = false;
+
+/* ══ THREE.JS BG ══ */
+const cvs=document.getElementById('bg-canvas'),rndr=new THREE.WebGLRenderer({canvas:cvs,alpha:true,antialias:true});
+rndr.setPixelRatio(Math.min(devicePixelRatio,2)); rndr.setSize(innerWidth,innerHeight);
+const sc3=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.01,500); cam.position.z=6;
+const pal=[new THREE.Color('#e8a0b0'),new THREE.Color('#c9a84c'),new THREE.Color('#f5c6d3'),new THREE.Color('#fdf8f5'),new THREE.Color('#e8d5a3')];
+let smx=0,smy=0,tmx=0,tmy=0,tt=0;
+document.addEventListener('mousemove',e=>{tmx=(e.clientX/innerWidth-.5)*2;tmy=(e.clientY/innerHeight-.5)*2;});
+[[900,22,10,.055,.85,1],[500,14,5,.032,.55,1.4],[300,9,3,.018,.35,1.9]].forEach(([count,spread,dz,size,op,sm])=>{
+  const g=new THREE.BufferGeometry(),p=new Float32Array(count*3),c=new Float32Array(count*3);
+  for(let i=0;i<count;i++){p[i*3]=(Math.random()-.5)*spread;p[i*3+1]=(Math.random()-.5)*spread;p[i*3+2]=(Math.random()-.5)*dz;const col=pal[Math.floor(Math.random()*5)];c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('color',new THREE.BufferAttribute(c,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size,vertexColors:true,transparent:true,opacity:op,sizeAttenuation:true})); sc3.add(pts);
+  (function loop(){requestAnimationFrame(loop);tt+=.003;smx+=(tmx-smx)*.035;smy+=(tmy-smy)*.035;pts.rotation.y=tt*.08*sm+smx*.05;pts.rotation.x=tt*.05*sm+smy*.03;pts.rotation.z=tt*.03*sm;rndr.render(sc3,cam);})();
+});
+window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();rndr.setSize(innerWidth,innerHeight);});
+
+/* ══ 2D PARTICLES ══ */
+const pCont=document.getElementById('particles');
+const pColors=['#f5c6d3','#e8a0b0','#f9dde8','#e8d5a3'];
+const twSt=document.createElement('style'); twSt.textContent='@keyframes twinkle{0%,100%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1)}}'; document.head.appendChild(twSt);
+for(let i=0;i<20;i++){const el=document.createElement('div');el.className='floater petal-el';const sz=7+Math.random()*10;Object.assign(el.style,{left:`${Math.random()*100}vw`,bottom:'-20px',width:`${sz}px`,height:`${sz*1.3}px`,background:pColors[i%4],animationDuration:`${10+Math.random()*12}s`,animationDelay:`${Math.random()*16}s`});pCont.appendChild(el);}
+for(let i=0;i<14;i++){const el=document.createElement('div');el.className='floater';el.textContent=['♡','♥','❣'][i%3];Object.assign(el.style,{left:`${Math.random()*100}vw`,bottom:'-20px',fontSize:`${.4+Math.random()*.8}rem`,color:pColors[i%4],animationDuration:`${12+Math.random()*12}s`,animationDelay:`${Math.random()*16}s`});pCont.appendChild(el);}
+for(let i=0;i<55;i++){const s=document.createElement('div');Object.assign(s.style,{position:'fixed',left:`${Math.random()*100}vw`,top:`${Math.random()*100}vh`,width:`${1+Math.random()*2.5}px`,height:`${1+Math.random()*2.5}px`,borderRadius:'50%',background:Math.random()>.5?`rgba(201,168,76,${.4+Math.random()*.5})`:`rgba(232,160,176,${.35+Math.random()*.5})`,animation:`twinkle ${2+Math.random()*3.5}s ease-in-out ${Math.random()*6}s infinite`,pointerEvents:'none',zIndex:'1'});document.body.appendChild(s);}
+
+/* ══ BUILD GRID ══ */
+const gridEl = document.getElementById('card-grid');
+CARDS.forEach((d, idx) => {
+  const item = document.createElement('div');
+  item.className = 'grid-item';
+  item.style.background = d.grad;
+  item.style.animationDelay = (idx * 0.07) + 's';
+  const src = FOTOS[d.photo] || '';
+  if (d.photo) {
+    item.innerHTML = `
+      <img src="${src}" alt="Evelyn" onerror="this.style.display='none'"/>
+      <div class="grid-overlay"><span class="grid-num">#${d.num}</span></div>`;
+  } else {
+    const label = d.poem ? '♡' : d.video ? '🎬' : '#'+d.num;
+    item.innerHTML = `
+      <div class="grid-overlay" style="justify-content:center;background:none;">
+        <span class="grid-icon">${d.icon}</span>
+        <span class="grid-num">${label}</span>
+      </div>`;
+  }
+  item.addEventListener('click', () => openCard(idx));
+  gridEl.appendChild(item);
+});
+
+/* ══ BUILD CARD ══ */
+function buildMainCard(idx) {
+  const d = CARDS[idx];
+  const el = document.createElement('div');
+  const isPoem = !!d.poem;
+  el.className = `main-card ${isPoem ? 'is-poem' : 'is-normal'}`;
+  el.style.cssText = `background:${d.grad};--card-glow:${d.glow};--card-accent-color:${d.accent};`;
+
+  if (isPoem) {
+    el.innerHTML = `
+      <div class="poem-scroll" id="poemScroll">
+        <p class="card-num-label" style="opacity:0;animation:fadeUp .5s ease .2s both;">Para ti · Evelyn</p>
+        <h3 class="card-title" style="font-size:clamp(1.1rem,3vw,1.55rem);">La noche cae en silencio</h3>
+        <div class="card-divider"></div>
+        <div class="poem-text">
+          <div class="stanza">La noche cae en silencio,<br>como un suspiro del cielo,<br>y entre sombras se dibujan<br>los secretos del anhelo.</div>
+          <div class="stanza">La luna, blanca viajera,<br>vigila sueños dormidos,<br>mientras las estrellas cuentan<br>historias al infinito.</div>
+          <div class="stanza">El viento canta despacio<br>entre hojas y recuerdos,<br>y el mundo parece un sueño<br>tejido de paz y misterio.</div>
+          <div class="stanza">En la noche todo calma,<br>late suave el corazón,<br>como si el tiempo se detenga<br>para escuchar tu emoción.</div>
+        </div>
+
+        <div class="audio-wrap">
+          <p class="audio-label">Recitado por <em>Evelyn</em> ♡</p>
+          <div class="player-row">
+            <button class="play-btn" id="playBtn">▶</button>
+            <div class="prog-audio">
+              <div class="audio-track" id="audioTrack">
+                <div class="audio-track-fill" id="audioFill"></div>
+              </div>
+              <div class="audio-times">
+                <span id="curTime">0:00</span>
+                <span id="totTime">0:00</span>
+              </div>
+            </div>
+          </div>
+          <p class="audio-note">🎵 Coloca audio.mp3 en la misma carpeta</p>
+        </div>
+
+        <div class="final-msg">
+          <p>Feliz día, <span class="hl">Evelyn Nicol Vílchez Torres</span>.<br>Hoy y siempre, eres la <span class="hl">Number One</span>. 🌸</p>
+        </div>
+
+        <div class="card-nav" style="margin-top:20px;opacity:0;animation:fadeUp .5s ease .9s both;">
+          <button class="nav-btn prev" id="prevBtn">← Anterior</button>
+          <button class="nav-btn next" id="nextBtn">↺ Volver al inicio</button>
+        </div>
+        <div class="scroll-hint" id="scrollHint">▼ desliza para ver más</div>
+      </div>`;
+
+    setTimeout(() => {
+      wireAudio();
+      const hint = el.querySelector('#scrollHint');
+      const scroll = el.querySelector('#poemScroll');
+      if (scroll && hint) scroll.addEventListener('scroll', () => { if(scroll.scrollTop>20) hint.style.opacity='0'; }, {passive:true});
+    }, 300);
+    return el;
+  }
+
+  // Video card
+  if (d.video) {
+    el.innerHTML = `
+      <div class="card-watermark">${String(d.num).padStart(2,'0')}</div>
+      <div class="card-video-wrap" id="videoWrap">
+        <video src="${FOTOS.video9}" playsinline loop preload="metadata"
+          onerror="this.parentElement.innerHTML='<div class=card-photo-placeholder>🎬</div>'"></video>
+        <div class="video-play-hint">▶</div>
+      </div>
+      <p class="card-num-label">Razón #${d.num}</p>
+      <h3 class="card-title">${d.title}</h3>
+      <div class="card-divider"></div>
+      <p class="card-body">${d.body}</p>
+      <div class="card-nav">
+        <button class="nav-btn prev" id="prevBtn">← Anterior</button>
+        <button class="nav-btn next" id="nextBtn"> →</button>
+      </div>`;
+    setTimeout(() => {
+      const wrap = el.querySelector('#videoWrap');
+      const vid  = wrap?.querySelector('video');
+      if (vid) wrap.addEventListener('click', () => {
+        if (vid.paused) { vid.play(); wrap.classList.add('playing'); }
+        else { vid.pause(); wrap.classList.remove('playing'); }
+      });
+    }, 300);
+    return el;
+  }
+
+  // Normal card
+  const src = FOTOS[d.photo] || '';
+  const mediaHTML = d.photo
+    ? `<div class="card-photo-wrap"><img src="${src}" alt="Evelyn" onerror="this.parentElement.innerHTML='<div class=card-photo-placeholder>🌸</div>'"/></div>`
+    : `<span class="card-icon">${d.icon}</span>`;
+
+  el.innerHTML = `
+    <div class="card-watermark">${String(d.num).padStart(2,'0')}</div>
+    ${mediaHTML}
+    <p class="card-num-label">Razón #${d.num}</p>
+    <h3 class="card-title">${d.title}</h3>
+    <div class="card-divider"></div>
+    <p class="card-body">${d.body}</p>
+    <div class="card-nav">
+      <button class="nav-btn prev" id="prevBtn">← Anterior</button>
+      <button class="nav-btn next" id="nextBtn">${idx === TOTAL-2 ? 'Y el final... →' : idx === TOTAL-3 ? 'Y una más... →' : 'Siguiente razón →'}</button>
+    </div>`;
+  return el;
+}
+
+/* ══ AUDIO ══ */
+function wireAudio() {
+  const audio=document.getElementById('audioEl');
+  const playBtn=document.getElementById('playBtn');
+  const fill=document.getElementById('audioFill');
+  const curEl=document.getElementById('curTime');
+  const totEl=document.getElementById('totTime');
+  const track=document.getElementById('audioTrack');
+  if(!playBtn) return;
+  const fmt=s=>`${Math.floor(s/60)}:${('0'+Math.floor(s%60)).slice(-2)}`;
+  audio.addEventListener('loadedmetadata',()=>{ totEl.textContent=fmt(audio.duration); });
+  audio.addEventListener('timeupdate',()=>{ if(!audio.duration)return; fill.style.width=(audio.currentTime/audio.duration*100)+'%'; curEl.textContent=fmt(audio.currentTime); });
+  audio.addEventListener('ended',()=>{ playBtn.textContent='▶'; fill.style.width='0%'; curEl.textContent='0:00'; });
+  playBtn.addEventListener('click',()=>{ if(audio.paused){audio.play();playBtn.textContent='⏸';}else{audio.pause();playBtn.textContent='▶';} });
+  track.addEventListener('click',e=>{ const r=track.getBoundingClientRect(); audio.currentTime=((e.clientX-r.left)/r.width)*audio.duration; });
+}
+
+/* ══ VIEWS ══ */
+const viewGrid=document.getElementById('view-grid'), viewCard=document.getElementById('view-card');
+const counter=document.getElementById('counter'), backBtn=document.getElementById('backBtn');
+const thumbStrip=document.getElementById('thumb-strip');
+let activeCard = null;
+
+/* BUILD THUMB STRIP once */
+(function buildStrip(){
+  CARDS.forEach((d,idx)=>{
+    const t=document.createElement('div');
+    t.className='thumb-item';
+    t.dataset.idx=idx;
+    const numLabel = d.poem ? '♡' : d.video ? '🎬' : '#'+d.num;
+    const tsrc = FOTOS[d.photo] || '';
+    if(d.photo){
+      t.innerHTML=`<div class="thumb-bg" style="background:${d.grad}"></div>
+        <img src="${tsrc}" alt="#${d.num}" onerror="this.style.display='none'"/>
+        <span class="thumb-num">${numLabel}</span>`;
+    } else {
+      t.innerHTML=`<div class="thumb-bg" style="background:${d.grad}"></div>
+        <span class="thumb-icon">${d.icon}</span>
+        <span class="thumb-num">${numLabel}</span>`;
+    }
+    t.addEventListener('click',()=>{ if(!animating && inCardView){ const dir=idx>current?'right':'left'; current=idx; showCard(idx,dir); } });
+    thumbStrip.appendChild(t);
+  });
+})();
+
+function updateThumbStrip(idx){
+  thumbStrip.querySelectorAll('.thumb-item').forEach((t,i)=>t.classList.toggle('active',i===idx));
+}
+
+function openCard(idx) {
+  current=idx; inCardView=true;
+  viewGrid.classList.add('hide');
+  viewCard.classList.add('show');
+  counter.style.display='';
+  thumbStrip.classList.add('visible');
+  backBtn.textContent='← Ver todas';
+  showCard(idx,'right',true);
+}
+
+function goGrid() {
+  inCardView=false;
+  viewGrid.classList.remove('hide');
+  viewCard.classList.remove('show');
+  counter.style.display='none';
+  thumbStrip.classList.remove('visible');
+  backBtn.textContent='← Volver';
+  if(activeCard){ activeCard.remove(); activeCard=null; }
+  document.getElementById('progFill').style.width='0%';
+  // pause audio if playing
+  const audio=document.getElementById('audioEl');
+  if(!audio.paused) audio.pause();
+}
+
+function showCard(idx, direction='right', fresh=false) {
+  if(animating) return; animating=true;
+  if(activeCard && !fresh){
+    activeCard.classList.add(direction==='right'?'exit-left':'exit-right');
+    const d=activeCard; setTimeout(()=>d.remove(),500);
+  } else if(activeCard){ activeCard.remove(); }
+  const el=buildMainCard(idx);
+  document.getElementById('stage').appendChild(el);
+  void el.offsetWidth; el.classList.add('enter'); activeCard=el;
+  el.querySelector('#nextBtn')?.addEventListener('click', goNext);
+  el.querySelector('#prevBtn')?.addEventListener('click', goPrev);
+  updateUI(idx); setTimeout(()=>{ animating=false; },700);
+}
+
+function goNext() {
+  if(animating) return;
+  if(current===TOTAL-1){ current=0; showCard(0,'right'); return; }
+  current++; showCard(current,'right');
+  if(current===TOTAL-1) launchConfetti();
+}
+function goPrev() {
+  if(animating) return;
+  if(current===0){ goGrid(); return; }
+  current--; showCard(current,'left');
+}
+function updateUI(idx) {
+  document.getElementById('progFill').style.width=((idx+1)/TOTAL*100)+'%';
+  counter.innerHTML=`<b>${idx+1}</b> / ${TOTAL}`;
+  updateThumbStrip(idx);
+}
+
+backBtn.addEventListener('click',()=>{ if(inCardView) goGrid(); else window.location.href='index.html'; });
+
+/* ══ CONFETTI ══ */
+function launchConfetti(){
+  const cols=['#f5c6d3','#e8a0b0','#e8d5a3','#c9a84c','#fdf8f5','#d4a0c0'];
+  for(let i=0;i<90;i++){setTimeout(()=>{const c=document.createElement('div');c.className='confetti-el';Object.assign(c.style,{left:`${Math.random()*100}vw`,top:'-10px',background:cols[Math.floor(Math.random()*cols.length)],borderRadius:Math.random()>.5?'50%':'2px',width:`${6+Math.random()*8}px`,height:`${6+Math.random()*8}px`,animationDuration:`${2+Math.random()*2.5}s`});document.body.appendChild(c);setTimeout(()=>c.remove(),5000);},i*28);}
+}
+
+/* ══ SWIPE ══ */
+let tStartX=null;
+document.addEventListener('touchstart',e=>{if(!inCardView)return;tStartX=e.touches[0].clientX;},{passive:true});
+document.addEventListener('touchend',e=>{if(!inCardView||tStartX===null)return;const dx=e.changedTouches[0].clientX-tStartX;tStartX=null;if(Math.abs(dx)<50)return;dx<0?goNext():goPrev();});
+let mStartX=null;
+document.addEventListener('mousedown',e=>{if(!inCardView)return;mStartX=e.clientX;});
+document.addEventListener('mouseup',e=>{if(!inCardView||mStartX===null)return;const dx=e.clientX-mStartX;mStartX=null;if(Math.abs(dx)<60)return;dx<0?goNext():goPrev();});
+document.addEventListener('keydown',e=>{if(!inCardView)return;if(e.key==='ArrowRight')goNext();if(e.key==='ArrowLeft')goPrev();if(e.key==='Escape')goGrid();});
+</script>
+</body>
+</html>

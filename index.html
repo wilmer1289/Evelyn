@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Feliz Día, Evelyn 🌸</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Montserrat:wght@200;300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --rose:#e8a0b0; --rose-light:#f5c6d3;
+      --gold:#c9a84c; --gold-light:#e8d5a3;
+      --dark:#08060f; --white:#fdf8f5;
+    }
+    html, body {
+      width:100%; height:100%;
+      background:var(--dark);
+      overflow:hidden;
+      font-family:'Montserrat',sans-serif;
+      color:var(--white);
+    }
+
+    #bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+    #particles  { position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+
+    /* ══ SCENE SYSTEM ══ */
+    #scene-wrap { position:fixed; inset:0; z-index:2; }
+
+    .scene {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      padding:40px 20px; text-align:center;
+    }
+
+    /* ── SCENE 1 ── */
+    #scene1 { z-index:3; }
+
+    .date-badge {
+      font-size:.68rem; font-weight:300; letter-spacing:.35em;
+      text-transform:uppercase; color:var(--gold);
+      border:1px solid rgba(201,168,76,.3);
+      padding:6px 20px; border-radius:20px;
+      opacity:0; transform:translateY(16px);
+      animation:fadeUp .8s ease forwards .2s;
+      margin-bottom:56px;
+    }
+
+    .phrase {
+      font-family:'Cormorant Garamond',serif;
+      font-style:italic; font-weight:300;
+      font-size:clamp(1rem,3vw,1.5rem);
+      color:rgba(253,248,245,.55);
+      letter-spacing:.06em; line-height:1.7;
+      opacity:0; transform:translateY(22px);
+      transition:opacity .9s ease, transform .9s ease;
+    }
+    .phrase.visible { opacity:1; transform:translateY(0); }
+    .phrase.last {
+      margin-top:20px;
+      font-size:clamp(1.2rem,4vw,1.9rem);
+      color:rgba(253,248,245,.8);
+    }
+
+    /* ── SCENE 2 ── */
+    #scene2 {
+      z-index:4;
+      opacity:0;
+      transform:translateY(55px) scale(.97);
+      pointer-events:none;
+      transition:opacity 1.2s cubic-bezier(.22,1,.36,1),
+                  transform 1.2s cubic-bezier(.22,1,.36,1);
+      /* frosted dark bg so it fully covers scene1 */
+      background: radial-gradient(ellipse at 50% 60%,
+        rgba(20,10,35,.98) 0%,
+        rgba(8,6,15,1) 65%);
+    }
+    #scene2.show {
+      opacity:1; transform:translateY(0) scale(1);
+      pointer-events:auto;
+    }
+
+    /* glow blob */
+    .photo-glow {
+      position:absolute;
+      width:340px; height:340px; border-radius:50%;
+      background:radial-gradient(circle,
+        rgba(232,160,176,.16) 0%,
+        rgba(201,168,76,.06) 50%,
+        transparent 70%);
+      animation:pulseGlow 3.5s ease-in-out infinite;
+      pointer-events:none; top:50%; left:50%;
+      transform:translate(-50%,-56%);
+    }
+    @keyframes pulseGlow {
+      0%,100%{transform:translate(-50%,-56%) scale(1); opacity:.7}
+      50%    {transform:translate(-50%,-56%) scale(1.18); opacity:1}
+    }
+
+    /* photo */
+    .photo-wrap {
+      position:relative; width:158px; height:158px;
+      margin:0 auto 28px;
+      opacity:0; transform:scale(.75);
+      transition:opacity 1s ease .35s, transform 1s cubic-bezier(.22,1,.36,1) .35s;
+    }
+    #scene2.show .photo-wrap { opacity:1; transform:scale(1); }
+
+    .orbit {
+      position:absolute; border-radius:50%;
+    }
+    .orbit1 {
+      inset:-13px;
+      border:1.5px solid rgba(201,168,76,.4);
+      animation:spin 7s linear infinite;
+    }
+    .orbit2 {
+      inset:-27px;
+      border:1px solid rgba(232,160,176,.18);
+      animation:spin 14s linear infinite reverse;
+    }
+    .orbit3 {
+      inset:-42px;
+      border:1px dashed rgba(201,168,76,.07);
+      animation:spin 22s linear infinite;
+    }
+    .orbit1::before {
+      content:''; position:absolute;
+      width:7px; height:7px; border-radius:50%;
+      top:50%; left:-3.5px; transform:translateY(-50%);
+      background:var(--gold);
+      box-shadow:0 0 10px var(--gold), 0 0 20px rgba(201,168,76,.5);
+    }
+    .orbit2::before {
+      content:''; position:absolute;
+      width:5px; height:5px; border-radius:50%;
+      top:50%; right:-2.5px; transform:translateY(-50%);
+      background:var(--rose-light);
+      box-shadow:0 0 8px var(--rose);
+    }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    .photo-circle {
+      width:100%; height:100%; border-radius:50%;
+      background:linear-gradient(135deg,#2a1830,#150e22);
+      display:flex; align-items:center; justify-content:center;
+      font-size:3.5rem;
+      box-shadow:
+        0 0 50px rgba(232,160,176,.3),
+        0 0 100px rgba(201,168,76,.1),
+        inset 0 0 40px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+    .photo-circle img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+
+    .day-label {
+      font-size:.63rem; font-weight:300; letter-spacing:.32em;
+      text-transform:uppercase; color:var(--gold);
+      margin-bottom:14px;
+      opacity:0; transform:translateY(12px);
+      transition:opacity .8s ease .3s, transform .8s ease .3s;
+    }
+    #scene2.show .day-label { opacity:1; transform:translateY(0); }
+
+    .name-wrap {
+      opacity:0; transform:translateY(18px);
+      transition:opacity .9s ease .6s, transform .9s ease .6s;
+    }
+    #scene2.show .name-wrap { opacity:1; transform:translateY(0); }
+
+    .name-main {
+      font-family:'Cormorant Garamond',serif;
+      font-weight:400;
+      font-size:clamp(2rem,7vw,4.5rem);
+      line-height:1.08; letter-spacing:.02em;
+      background:linear-gradient(135deg,
+        var(--white) 0%,
+        var(--rose-light) 45%,
+        var(--gold-light) 100%);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      background-clip:text;
+      margin-bottom:8px;
+    }
+    .name-sub {
+      font-size:.65rem; font-weight:200; letter-spacing:.3em;
+      text-transform:uppercase; color:var(--gold);
+    }
+
+    .divider-line {
+      width:0; height:1px;
+      background:linear-gradient(90deg,transparent,var(--gold),transparent);
+      margin:26px auto;
+      transition:width 1s ease .8s;
+    }
+    #scene2.show .divider-line { width:190px; }
+
+    .cta-wrap {
+      opacity:0; transform:translateY(16px);
+      transition:opacity .8s ease 1.05s, transform .8s ease 1.05s;
+    }
+    #scene2.show .cta-wrap { opacity:1; transform:translateY(0); }
+
+    .cta-btn {
+      display:inline-flex; align-items:center; gap:12px;
+      font-size:.72rem; font-weight:300; letter-spacing:.2em;
+      text-transform:uppercase; text-decoration:none;
+      color:var(--dark);
+      background:linear-gradient(135deg,var(--rose-light),var(--gold-light));
+      padding:15px 34px; border-radius:40px;
+      box-shadow:0 8px 30px rgba(232,160,176,.35);
+      transition:transform .3s, box-shadow .3s;
+      position:relative; overflow:hidden;
+    }
+    .cta-btn::after {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(135deg,var(--gold-light),var(--rose-light));
+      opacity:0; transition:opacity .3s;
+    }
+    .cta-btn:hover { transform:translateY(-3px) scale(1.03); box-shadow:0 14px 40px rgba(232,160,176,.55); }
+    .cta-btn:hover::after { opacity:1; }
+    .cta-btn span { position:relative; z-index:1; }
+    .cta-arrow { position:relative; z-index:1; transition:transform .3s; }
+    .cta-btn:hover .cta-arrow { transform:translateX(5px); }
+
+    /* ── FLOATERS ── */
+    .floater {
+      position:fixed; pointer-events:none; z-index:1;
+      animation:floatUp linear infinite;
+    }
+    .petal-el { border-radius:50% 0 50% 0; }
+    @keyframes floatUp {
+      0%  {transform:translateY(0) rotate(-10deg); opacity:0;}
+      12% {opacity:.45;}
+      88% {opacity:.2;}
+      100%{transform:translateY(-96vh) rotate(30deg); opacity:0;}
+    }
+
+    @keyframes fadeUp { to{opacity:1;transform:translateY(0)} }
+    @keyframes twinkle {
+      0%,100%{opacity:0;transform:scale(0)}
+      50%    {opacity:1;transform:scale(1)}
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="particles"></div>
+
+<div id="scene-wrap">
+
+  <!-- SCENE 1: Frases -->
+  <div class="scene" id="scene1">
+    <div class="date-badge">8 de Marzo · Día Internacional de la Mujer</div>
+    <div>
+      <p class="phrase" id="p0">Hoy es un día especial...</p>
+      <p class="phrase" id="p1">el día de las mujeres que cambian el mundo,</p>
+      <p class="phrase" id="p2">las que iluminan todo a su paso,</p>
+      <p class="phrase" id="p3">las que simplemente... son únicas.</p>
+      <p class="phrase last" id="p4">El día de... <em style="color:var(--rose-light)">tú.</em> ✦</p>
+    </div>
+  </div>
+
+  <!-- SCENE 2: Foto + nombre (aparece encima tapando escena 1) -->
+  <div class="scene" id="scene2">
+    <div class="photo-glow"></div>
+
+    <p class="day-label">Feliz Día de la Mujer</p>
+
+    <div class="photo-wrap">
+      <div class="orbit orbit3"></div>
+      <div class="orbit orbit2"></div>
+      <div class="orbit orbit1"></div>
+      <div class="photo-circle" id="photoCircle">
+        <img src="WhatsApp Image 2026-03-08 at 12.14.57 AM.jpeg" alt="Brandy">
+      </div>
+    </div>
+
+    <div class="name-wrap">
+      <h1 class="name-main">Evelyn Nicol<br>Vílchez Torres</h1>
+      <p class="name-sub">La Number One ✦</p>
+    </div>
+
+    <div class="divider-line"></div>
+
+    <div class="cta-wrap">
+      <a href="razones.html" class="cta-btn">
+        <span>8 razones por qué eres la #1</span>
+        <span class="cta-arrow">→</span>
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ══════════════════════════════════════
+   THREE.JS — Multi-layer 3D particle field
+══════════════════════════════════════ */
+const canvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene3 = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth/window.innerHeight, 0.01, 500);
+camera.position.z = 6;
+
+const palette = [
+  new THREE.Color('#e8a0b0'),
+  new THREE.Color('#c9a84c'),
+  new THREE.Color('#f5c6d3'),
+  new THREE.Color('#fdf8f5'),
+  new THREE.Color('#e8d5a3'),
+  new THREE.Color('#d4a0c0'),
+];
+
+const layerDefs = [
+  { count:900,  spread:22, depthZ:10, size:.055, opacity:.85, speedMult:1   },
+  { count:550,  spread:14, depthZ:5,  size:.032, opacity:.55, speedMult:1.4 },
+  { count:350,  spread:9,  depthZ:3,  size:.018, opacity:.35, speedMult:1.9 },
+];
+
+const ptGroups = [];
+layerDefs.forEach((def, li) => {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(def.count * 3);
+  const col = new Float32Array(def.count * 3);
+  for (let i = 0; i < def.count; i++) {
+    pos[i*3]   = (Math.random()-.5)*def.spread;
+    pos[i*3+1] = (Math.random()-.5)*def.spread;
+    pos[i*3+2] = (Math.random()-.5)*def.depthZ;
+    const c = palette[Math.floor(Math.random()*palette.length)];
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',    new THREE.BufferAttribute(col,3));
+  const mat = new THREE.PointsMaterial({
+    size: def.size,
+    vertexColors: true,
+    transparent: true,
+    opacity: def.opacity,
+    sizeAttenuation: true,
+  });
+  const pts = new THREE.Points(geo, mat);
+  scene3.add(pts);
+  ptGroups.push({ pts, def });
+});
+
+let mx=0, my=0, smx=0, smy=0, t=0;
+document.addEventListener('mousemove', e => {
+  mx = (e.clientX/window.innerWidth  - .5) * 2;
+  my = (e.clientY/window.innerHeight - .5) * 2;
+});
+
+(function loop() {
+  requestAnimationFrame(loop);
+  t += .003;
+  smx += (mx - smx) * .035;
+  smy += (my - smy) * .035;
+
+  ptGroups.forEach(({pts, def}, i) => {
+    const s = def.speedMult;
+    pts.rotation.y = t * .08 * s + smx * (.05 + i*.02);
+    pts.rotation.x = t * .05 * s + smy * (.03 + i*.015);
+    pts.rotation.z = t * .03 * s;
+  });
+
+  renderer.render(scene3, camera);
+})();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ══════════════════════════════════════
+   CSS 2D FLOATERS
+══════════════════════════════════════ */
+const pContainer = document.getElementById('particles');
+const pColors = ['#f5c6d3','#e8a0b0','#f9dde8','#e8d5a3','#fce8ef'];
+
+function makeFloater(type) {
+  const el = document.createElement('div');
+  el.className = 'floater';
+  const dur   = 10 + Math.random()*14;
+  const delay = Math.random()*18;
+  const left  = Math.random()*100;
+
+  if (type === 'petal') {
+    el.className += ' petal-el';
+    const sz = 7 + Math.random()*11;
+    Object.assign(el.style, {
+      left:`${left}vw`, bottom:'-20px',
+      width:`${sz}px`, height:`${sz*1.3}px`,
+      background: pColors[Math.floor(Math.random()*pColors.length)],
+      animationDuration:`${dur}s`, animationDelay:`${delay}s`,
+    });
+  } else if (type === 'heart') {
+    el.textContent = ['♡','♥','❣','💕'][Math.floor(Math.random()*4)];
+    Object.assign(el.style, {
+      left:`${left}vw`, bottom:'-20px',
+      fontSize:`${.45+Math.random()*.85}rem`,
+      color: pColors[Math.floor(Math.random()*pColors.length)],
+      animationDuration:`${dur+4}s`, animationDelay:`${delay}s`,
+    });
+  } else {
+    el.textContent = ['✦','✧','·','✩'][Math.floor(Math.random()*4)];
+    Object.assign(el.style, {
+      left:`${left}vw`, bottom:'-20px',
+      fontSize:`${.4+Math.random()*.6}rem`,
+      color:`rgba(201,168,76,${.25+Math.random()*.55})`,
+      animationDuration:`${dur+6}s`, animationDelay:`${delay}s`,
+    });
+  }
+  pContainer.appendChild(el);
+}
+
+for(let i=0;i<24;i++) makeFloater('petal');
+for(let i=0;i<18;i++) makeFloater('heart');
+for(let i=0;i<22;i++) makeFloater('star');
+
+// Fixed twinkle dots
+const tw = document.createElement('style');
+tw.textContent='@keyframes twinkle{0%,100%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1)}}';
+document.head.appendChild(tw);
+
+for(let i=0;i<65;i++){
+  const s = document.createElement('div');
+  const isGold = Math.random() > .45;
+  Object.assign(s.style, {
+    position:'fixed',
+    left:`${Math.random()*100}vw`,
+    top:`${Math.random()*100}vh`,
+    width:`${1+Math.random()*2.5}px`,
+    height:`${1+Math.random()*2.5}px`,
+    borderRadius:'50%',
+    background: isGold ? `rgba(201,168,76,${.5+Math.random()*.5})` : `rgba(232,160,176,${.4+Math.random()*.5})`,
+    animation:`twinkle ${2+Math.random()*3.5}s ease-in-out ${Math.random()*6}s infinite`,
+    pointerEvents:'none', zIndex:'1',
+  });
+  document.body.appendChild(s);
+}
+
+/* ══════════════════════════════════════
+   PHRASE SEQUENCE → REVEAL SCENE 2
+══════════════════════════════════════ */
+const phraseTimings = [
+  ['p0', 400],
+  ['p1', 1300],
+  ['p2', 2200],
+  ['p3', 3100],
+  ['p4', 4050],
+];
+
+phraseTimings.forEach(([id, ms]) => {
+  setTimeout(() => document.getElementById(id)?.classList.add('visible'), ms);
+});
+
+// Scene 2 slides up and covers scene 1
+setTimeout(() => {
+  document.getElementById('scene2').classList.add('show');
+}, 5600);
+</script>
+</body>
+</html>
